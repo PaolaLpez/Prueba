@@ -48,7 +48,7 @@ public class ClienteRegistroRequest {
 
     @NotBlank(message = "El RFC es obligatorio y no puede estar vacío")
     @Size(min = 12, max = 13, message = "El RFC debe tener 12 o 13 caracteres")
-    @Pattern(regexp = "(?i)^[A-ZÑ&]{3,4}\\d{6}[A-V1-9][A-Z1-9][0-9A]$", message = "El formato del RFC es inválido (debe contener 12 o 13 caracteres en formato oficial)")
+    @Pattern(regexp = "(?i)^[A-ZÑ&]{3,4}\\d{6}[A-Z0-9]{3}$", message = "El formato del RFC es inválido (debe contener 12 o 13 caracteres en formato oficial)")
     private String rfc;
 
     @NotBlank(message = "El sexo es obligatorio y debe ser MASCULINO, FEMENINO u OTRO")
@@ -78,7 +78,7 @@ public class ClienteRegistroRequest {
     @Pattern(regexp = "^$|^\\d{10}$", message = "El teléfono alternativo solo debe contener números (exactamente 10 dígitos, sin letras ni caracteres extraños)")
     private String telefonoAlternativo;
 
-    @Pattern(regexp = "^$|^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s]{2,100}$", message = "La ocupación solo debe contener letras y espacios (sin números ni caracteres extraños)")
+    @Pattern(regexp = "^$|^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\\s()/,.-]{2,100}$", message = "La ocupación solo debe contener letras, números y caracteres válidos de catálogo")
     private String ocupacion;
 
     @Pattern(regexp = "^$|^[a-zA-Z0-9áéíóúÁÉÍÓÚñÑüÜ\\s.,&-_]{2,100}$", message = "La empresa no debe contener caracteres extraños")
