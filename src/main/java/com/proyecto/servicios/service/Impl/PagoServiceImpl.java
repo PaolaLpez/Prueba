@@ -377,9 +377,22 @@ public class PagoServiceImpl implements PagoService {
         BigDecimal saldoRestablecido = saldoBloqueado.getSaldoDisponible();
         Map<String, Object> ticketRechazado = construirTicketRechazado(pago, cliente, nombreProducto, saldoRestablecido, folioRechazo, autorizacionRechazo, motivoRechazo);
 
-        // Notificación de rechazo: El frontend gestiona el comprobante oficial con diseño responsivo
-        // para garantizar entrega única y evitar duplicidad de correos
-        log.info("Transacción rechazada {}. Notificación de comprobante de rechazo gestionada para {}", pago.getId(), correoDestino);
+        // Envío obligatorio del ticket de rechazo al correo del cliente
+        try {
+            email2FAService.enviarComprobantePago(
+                    correoDestino,
+                    cliente.getNombre() + " " + (cliente.getApellidoPaterno() != null ? cliente.getApellidoPaterno() : ""),
+                    request.getReferencia(),
+                    request.getMonto(),
+                    cuenta.getNumeroCuenta(),
+                    nombreProducto,
+                    pago.getId().toString(),
+                    ticketRechazado
+            );
+            log.info("Comprobante de rechazo enviado exitosamente por correo a {}", correoDestino);
+        } catch (Exception ex) {
+            log.warn("No fue posible enviar el comprobante de rechazo por correo a {}: {}", correoDestino, ex.getMessage());
+        }
 
         PagoConfirmacionResponse.DetallePago detalleRechazado = construirDetallePago(pago, cuenta, cliente, nombreProducto,
                 saldoAnterior, saldoRestablecido, request, horaLocal, upc, unidad, peticionCifrada, token, traceUnico,

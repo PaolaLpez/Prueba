@@ -182,15 +182,15 @@ public class Email2FAServiceImpl implements Email2FAService {
                 }
 
                 boolean esRechazada = "RECHAZADA".equalsIgnoreCase(estadoVal) || "RECHAZADO".equalsIgnoreCase(estadoVal);
-                String folioDisplay = (folioVal != null && !folioVal.isBlank() && !folioVal.startsWith("GP-"))
+                String folioDisplay = (folioVal != null && !folioVal.isBlank() && !folioVal.contains("NO EMITIDO"))
                         ? folioVal
-                        : (esRechazada ? "NO EMITIDO (RECHAZADA)" : (folioVal != null ? folioVal : transaccionId));
-                String authDisplay = (authVal != null && !authVal.isBlank())
+                        : ("GP-" + transaccionId);
+                String authDisplay = (authVal != null && !authVal.isBlank() && !authVal.startsWith("-"))
                         ? authVal
                         : (esRechazada ? "NO AUTORIZADA" : "AUTH-" + transaccionId);
 
                 String asunto = esRechazada
-                        ? "Notificación de Transacción Rechazada - " + (nombreProducto != null ? nombreProducto : "GestoPago") + " (NO EMITIDO)"
+                        ? "Notificación de Transacción Rechazada - " + (nombreProducto != null ? nombreProducto : "GestoPago") + " (Folio: " + folioDisplay + ")"
                         : "Comprobante Oficial de Pago - " + (nombreProducto != null ? nombreProducto : "GestoPago") + " (Ref: " + referencia + ")";
 
                 helper.setSubject(asunto);

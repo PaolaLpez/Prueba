@@ -150,15 +150,15 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
 
         boolean esRechazada = "RECHAZADA".equalsIgnoreCase(estadoTicket) || "RECHAZADO".equalsIgnoreCase(estadoTicket);
 
-        if (folio == null || folio.isBlank() || folio.startsWith("GP-")) {
-            folio = esRechazada ? "NO EMITIDO (RECHAZADA)" : ("GP-" + (transaccionId != null ? transaccionId : System.currentTimeMillis()));
+        if (folio == null || folio.isBlank() || folio.contains("NO EMITIDO")) {
+            folio = "GP-" + (transaccionId != null ? transaccionId : System.currentTimeMillis());
         }
-        if (autorizacion == null || autorizacion.isBlank()) {
+        if (autorizacion == null || autorizacion.isBlank() || autorizacion.startsWith("-")) {
             autorizacion = esRechazada ? "NO AUTORIZADA" : "AUTH-" + (transaccionId != null ? transaccionId.replaceAll("\\D", "") : "123456");
         }
 
         String asunto = esRechazada
-                ? "Notificación de Transacción Rechazada - " + (nombreProducto != null ? nombreProducto : "GestoPago") + " (NO EMITIDO)"
+                ? "Notificación de Transacción Rechazada - " + (nombreProducto != null ? nombreProducto : "GestoPago") + " (Folio: " + folio + ")"
                 : "Comprobante Oficial de Pago - " + (nombreProducto != null ? nombreProducto : "GestoPago") + " (Ref: " + referencia + ")";
 
         String horaActual = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
@@ -169,6 +169,7 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
                     + "           GESTOPAGO SERVICIOS DIGITALES          \n"
                     + "         COMPROBANTE DE PAGO NO APLICADO          \n"
                     + "==================================================\n"
+                    + "STATUS:              -1 (RECHAZADA / FALLIDA)\n"
                     + "ESTATUS:             RECHAZADA POR GESTOPAGO ✕\n"
                     + "MOTIVO DE RECHAZO:   " + (motivoRechazo != null ? motivoRechazo : "Operación no autorizada") + "\n"
                     + "FOLIO / VERIFICACIÓN: " + folio + "\n"
@@ -180,6 +181,9 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
                     + "SALDO REINTEGRADO:   " + montoFormateado + " MXN (Sin cargo)\n"
                     + "FECHA Y HORA:        " + horaActual + "\n"
                     + "ID TRANSACCIÓN:      " + transaccionId + "\n"
+                    + "==================================================\n"
+                    + "ATENCIÓN Y RECLAMACIONES POR RECHAZO:\n"
+                    + "Para cualquier duda, aclaración o reclamo sobre su servicio " + (nombreProducto != null ? nombreProducto : "GestoPago") + ", comuníquese directamente al centro de atención a clientes del proveedor o al soporte oficial de GestoPago al 800-GESTOPAGO.\n"
                     + "==================================================\n"
                     + "Estimado(a) " + nombreFinal + ": Tu saldo permanece seguro y no fue debitado.\n"
                     + "==================================================";
@@ -530,10 +534,10 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
 
     public String construirHtmlComprobante(String nombre, String referencia, String monto, String cuenta, String producto, String transaccionId, String folio, String autorizacion, boolean esRechazada, String motivoRechazo) {
         String horaActual = LocalDateTime.now().format(DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm:ss"));
-        String folioFinal = (folio != null && !folio.isBlank() && !folio.startsWith("GP-"))
+        String folioFinal = (folio != null && !folio.isBlank() && !folio.contains("NO EMITIDO"))
                 ? folio
-                : (esRechazada ? "NO EMITIDO (RECHAZADA)" : (folio != null ? folio : "GP-" + transaccionId));
-        String authFinal = (autorizacion != null && !autorizacion.isBlank())
+                : ("GP-" + transaccionId);
+        String authFinal = (autorizacion != null && !autorizacion.isBlank() && !autorizacion.startsWith("-"))
                 ? autorizacion
                 : (esRechazada ? "NO AUTORIZADA" : "AUTH-APROBADA");
 
@@ -543,22 +547,32 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
         String borderTopColor = esRechazada ? "#ef4444" : "#34d399";
         String icono = esRechazada ? "✕" : "✓";
         String tituloHeader = esRechazada ? "¡TRANSACCIÓN RECHAZADA!" : "¡PAGO EXITOSO!";
-        String subtituloHeader = esRechazada ? "Comprobante de Operación No Aplicada • GestoPago" : "Comprobante Digital Oficial • GestoPago";
+        String subtituloHeader = esRechazada ? "STATUS: -1 (RECHAZADA / FALLIDA) • GESTOPAGO" : "Comprobante Digital Oficial • GestoPago";
 
         String parrafoIntro = esRechazada
                 ? "Tu pago fue rechazado por la pasarela <strong style='color:#38bdf8;'>GestoPago</strong>. Tu saldo se encuentra seguro y <strong style='color:#34d399;'>no se realizó ningún cobro a tu cuenta</strong>:"
                 : "Tu pago ha sido confirmado y procesado satisfactoriamente por la pasarela <strong style='color:#38bdf8;'>GestoPago</strong>. A continuación encontrarás el resumen de tu ticket digital:";
 
         String statusBadgeHtml = esRechazada
-                ? "<td style='padding:11px 16px; text-align:right; font-weight:800; color:#ef4444;'>RECHAZADA POR GESTOPAGO ✕</td>"
-                : "<td style='padding:11px 16px; text-align:right; font-weight:800; color:#10b981;'>APROBADA Y APLICADA ✓</td>";
+                ? "<td style='padding:11px 16px; text-align:right; font-weight:800; color:#ef4444;'><span style='background:rgba(239, 68, 68, 0.25); border:1px solid #ef4444; padding:3px 8px; border-radius:6px; font-size:12px; margin-right:6px; color:#ffffff;'>-1</span> RECHAZADA / FALLIDA ✕</td>"
+                : "<td style='padding:11px 16px; text-align:right; font-weight:800; color:#10b981;'><span style='background:rgba(16, 185, 129, 0.25); border:1px solid #10b981; padding:3px 8px; border-radius:6px; font-size:12px; margin-right:6px; color:#ffffff;'>00</span> APROBADA Y APLICADA ✓</td>";
 
         String motivoBoxHtml = esRechazada
-                ? "<div style='background:#450a0a; border:1px solid #dc2626; border-radius:10px; padding:12px 16px; margin:16px 0; color:#fecaca; font-size:12.5px; line-height:1.4;'>"
-                + "  <strong style='color:#ffffff;'>Motivo del Rechazo:</strong> " + (motivoRechazo != null ? motivoRechazo : "Operación rechazada por el carrier")
-                + "  <div style='margin-top:4px; color:#86efac; font-size:11.5px;'>✓ Saldo reintegrado a tu cuenta bancaria.</div>"
+                ? "<div style='background:#450a0a; border:1px solid #dc2626; border-radius:12px; padding:14px 16px; margin:16px 0; color:#fecaca; font-size:12.5px; line-height:1.45;'>"
+                + "  <div style='color:#ffffff; font-weight:800; font-size:13.5px; margin-bottom:6px;'>⚠️ STATUS: -1 (RECHAZADA / FALLIDA)</div>"
+                + "  <div><strong style='color:#ffffff;'>Motivo:</strong> " + (motivoRechazo != null ? motivoRechazo : "Transacción Rechazada: Por el momento el carrier no responde, favor de intentar mas tarde.") + "</div>"
+                + "  <div style='margin-top:6px; color:#86efac; font-size:11.5px;'>✓ Tu saldo ha sido protegido y no se aplicó ningún cobro a tu cuenta bancaria.</div>"
                 + "</div>"
                 : "";
+
+        String reclamacionesHtml = "<div style='background:#1e1b2e; border:1px solid " + (esRechazada ? "#b91c1c" : "#7c3aed") + "; border-radius:12px; padding:14px 16px; margin:16px 0; font-size:12px; line-height:1.5;'>"
+                + "  <div style='color:" + (esRechazada ? "#fca5a5" : "#c084fc") + "; font-weight:800; font-size:12.5px; margin-bottom:6px; letter-spacing:0.5px;'>"
+                + "    🎧 " + (esRechazada ? "ATENCIÓN Y RECLAMACIONES POR RECHAZO" : "ATENCIÓN Y RECLAMACIONES GESTOPAGO")
+                + "  </div>"
+                + "  <div style='color:#f1f5f9; font-size:12px;'>"
+                + "    Para cualquier duda, aclaración o reclamo sobre su servicio " + producto + ", comuníquese directamente al centro de atención a clientes del proveedor o al soporte oficial de GestoPago al 800-GESTOPAGO."
+                + "  </div>"
+                + "</div>";
 
         String totalBg = esRechazada ? "#3f1313" : "#064e3b";
         String totalBorder = esRechazada ? "#991b1b" : "#059669";
@@ -631,11 +645,16 @@ public class BrevoEmailServiceImpl implements BrevoEmailService {
                 + "                  <td style='padding:14px 16px; text-align:right; font-size:18px; font-weight:800; color:#ffffff; border-top:1px solid " + totalBorder + ";'>" + monto + totalSubtext + "</td>"
                 + "                </tr>"
                 + "              </table>"
+                + reclamacionesHtml
                 + "              <div style='background:#0f172a; border:1px dashed #334155; border-radius:10px; padding:14px 16px; margin:20px 0 10px; font-family:\"Courier New\", monospace; font-size:11.5px; color:#94a3b8; line-height:1.5;'>"
                 + "                <div style='text-align:center; color:" + (esRechazada ? "#ef4444" : "#38bdf8") + "; font-weight:700; margin-bottom:6px;'>--- TIRILLA DIGITAL AUTÓNOMA ---</div>"
+                + "                <div>STATUS:       " + (esRechazada ? "-1 (RECHAZADA / FALLIDA)" : "00 (APROBADA)") + "</div>"
                 + "                <div>AUTORIZACIÓN: " + authFinal + "</div>"
                 + "                <div>FOLIO:        " + folioFinal + "</div>"
                 + "                <div>OPERACIÓN:    " + (esRechazada ? "RECHAZADA POR PROVEEDOR GESTOPAGO" : "APROBADA POR RED TRANSACCIONAL") + "</div>"
+                + "                <div style='margin-top:6px; padding-top:6px; border-top:1px dashed #334155; font-size:11px; color:#94a3b8;'>"
+                + "                  RECLAMACIONES: Para cualquier duda o aclaración sobre " + producto + ", llama al 800-GESTOPAGO."
+                + "                </div>"
                 + "                <div style='text-align:center; margin-top:6px; color:#64748b;'>**********************************</div>"
                 + "              </div>"
                 + "              <p style='font-size:12px; color:#64748b; margin:16px 0 0; text-align:center;'>"
