@@ -54,4 +54,18 @@ public class CuentaController {
             @jakarta.validation.Valid @RequestBody com.proyecto.servicios.model.dto.cuenta.TransferenciaRequest request) {
         return new ResponseEntity<>(cuentaService.realizarTransferencia(request), HttpStatus.OK);
     }
+
+    // 6. Asignación directa de saldo por parte del Administrador a la cuenta de un usuario
+    @PostMapping(value = "/asignar-saldo", produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<CuentaResponse> asignarSaldo(
+            @jakarta.validation.Valid @RequestBody com.proyecto.servicios.model.dto.cuenta.AsignarSaldoRequest request) {
+        return new ResponseEntity<>(cuentaService.asignarSaldo(request), HttpStatus.OK);
+    }
+
+    // 7. Recarga / Fondeo de saldo por parte del usuario (Tarjeta de Débito/Crédito o Transferencia SPEI)
+    @PostMapping(value = "/recargar", produces = MediaType.APPLICATION_JSON_VALUE, consumes = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<com.proyecto.servicios.model.dto.cuenta.RecargaSaldoResponse> recargarSaldo(
+            @jakarta.validation.Valid @RequestBody com.proyecto.servicios.model.dto.cuenta.RecargaSaldoRequest request) {
+        return new ResponseEntity<>(cuentaService.recargarSaldo(request), HttpStatus.OK);
+    }
 }

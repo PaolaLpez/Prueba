@@ -572,7 +572,7 @@ class ClienteServiceImplTest {
         request.setTelefonoAlternativo("5587654321");
         request.setOcupacion("Ingeniera");
         request.setEmpresa("Tech Corp");
-        request.setSaldoInicial(null); // Defaults to 500.00
+        request.setSaldoInicial(null); // Defaults to 0.00
         request.setPassword(null); // No password
         request.setDomicilio(null); // No domicilio
 

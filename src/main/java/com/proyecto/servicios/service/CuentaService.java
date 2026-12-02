@@ -1,6 +1,9 @@
 package com.proyecto.servicios.service;
 
+import com.proyecto.servicios.model.dto.cuenta.AsignarSaldoRequest;
 import com.proyecto.servicios.model.dto.cuenta.CuentaResponse;
+import com.proyecto.servicios.model.dto.cuenta.RecargaSaldoRequest;
+import com.proyecto.servicios.model.dto.cuenta.RecargaSaldoResponse;
 import com.proyecto.servicios.model.dto.cuenta.TransferenciaRequest;
 import com.proyecto.servicios.model.dto.cuenta.TransferenciaResponse;
 
@@ -13,4 +16,6 @@ public interface CuentaService {
     List<CuentaResponse> consultarCuentasActivas();
     BigDecimal consultarSaldo(String numeroCuenta);
     TransferenciaResponse realizarTransferencia(TransferenciaRequest request);
+    CuentaResponse asignarSaldo(AsignarSaldoRequest request);
+    RecargaSaldoResponse recargarSaldo(RecargaSaldoRequest request);
 }

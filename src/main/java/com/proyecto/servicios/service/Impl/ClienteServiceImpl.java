@@ -103,8 +103,8 @@ public class ClienteServiceImpl implements ClienteService {
         // Guardar cliente
         Cliente clienteGuardado = clienteRepository.save(cliente);
 
-        // 6. Creación Automática de Cuenta Bancaria (Número único, estatus ACTIVA, saldo inicial no negativo)
-        BigDecimal saldoInicial = request.getSaldoInicial() != null ? request.getSaldoInicial() : new BigDecimal("500.00");
+        // 6. Creación Automática de Cuenta Bancaria (Número único, estatus ACTIVA, saldo inicial en 0.00)
+        BigDecimal saldoInicial = request.getSaldoInicial() != null ? request.getSaldoInicial() : BigDecimal.ZERO;
         Cuenta cuentaBancaria = crearCuentaBancariaAutomatica(clienteGuardado, saldoInicial);
         cuentaRepository.save(cuentaBancaria);
 

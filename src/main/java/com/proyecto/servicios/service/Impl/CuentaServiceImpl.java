@@ -4,7 +4,10 @@ import com.proyecto.servicios.entity.cuenta.Cuenta;
 import com.proyecto.servicios.entity.cuenta.Saldo;
 import com.proyecto.servicios.exception.RecursoNoEncontradoException;
 import com.proyecto.servicios.exception.ReglaNegocioException;
+import com.proyecto.servicios.model.dto.cuenta.AsignarSaldoRequest;
 import com.proyecto.servicios.model.dto.cuenta.CuentaResponse;
+import com.proyecto.servicios.model.dto.cuenta.RecargaSaldoRequest;
+import com.proyecto.servicios.model.dto.cuenta.RecargaSaldoResponse;
 import com.proyecto.servicios.model.dto.cuenta.TransferenciaRequest;
 import com.proyecto.servicios.model.dto.cuenta.TransferenciaResponse;
 import com.proyecto.servicios.repositorys.cuenta.CuentaRepository;
@@ -121,6 +124,91 @@ public class CuentaServiceImpl implements CuentaService {
                 .fechaOperacion(LocalDateTime.now())
                 .estatus("EXITOSA")
                 .mensaje("Transferencia bancaria aplicada en tiempo real")
+                .build();
+    }
+
+    @Override
+    @Transactional
+    public CuentaResponse asignarSaldo(AsignarSaldoRequest request) {
+        log.info("Asignando saldo por administrador a cuenta {} por monto {}",
+                request.getNumeroCuenta(), request.getMonto());
+
+        if (request.getMonto() == null || request.getMonto().compareTo(BigDecimal.ZERO) <= 0) {
+            throw new ReglaNegocioException("El monto a asignar debe ser mayor a cero");
+        }
+
+        Cuenta cuenta = cuentaRepository.findByNumeroCuenta(request.getNumeroCuenta().trim())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Cuenta no encontrada: " + request.getNumeroCuenta()));
+
+        if (!"ACTIVA".equalsIgnoreCase(cuenta.getEstatus())) {
+            throw new ReglaNegocioException("La cuenta se encuentra inactiva o dada de baja");
+        }
+
+        Saldo saldo = saldoRepository.findByCuentaIdForUpdate(cuenta.getId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Saldo no encontrado para la cuenta: " + request.getNumeroCuenta()));
+
+        saldo.setSaldoDisponible(saldo.getSaldoDisponible().add(request.getMonto()));
+        saldoRepository.save(saldo);
+        cuenta.setSaldo(saldo);
+
+        log.info("Saldo asignado exitosamente a cuenta {}. Nuevo saldo disponible: {}",
+                cuenta.getNumeroCuenta(), saldo.getSaldoDisponible());
+        return mapToResponse(cuenta);
+    }
+
+    @Override
+    @Transactional
+    public RecargaSaldoResponse recargarSaldo(RecargaSaldoRequest request) {
+        String metodoNorm = request.getMetodo() != null ? request.getMetodo().trim().toUpperCase() : "TARJETA";
+        if (!"TARJETA".equals(metodoNorm) && !"SPEI".equals(metodoNorm)) {
+            throw new ReglaNegocioException("El método de recarga debe ser TARJETA o SPEI");
+        }
+
+        if (request.getMonto() == null || request.getMonto().compareTo(new BigDecimal("20.00")) < 0) {
+            throw new ReglaNegocioException("El monto mínimo de recarga es de $20.00 MXN");
+        }
+
+        if (request.getMonto().compareTo(new BigDecimal("10000.00")) > 0) {
+            throw new ReglaNegocioException("El monto máximo por operación es de $10,000.00 MXN");
+        }
+
+        log.info("Iniciando recarga de saldo ({}) a cuenta {} por monto {}",
+                metodoNorm, request.getNumeroCuenta(), request.getMonto());
+
+        Cuenta cuenta = cuentaRepository.findByNumeroCuenta(request.getNumeroCuenta().trim())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Cuenta no encontrada: " + request.getNumeroCuenta()));
+
+        if (!"ACTIVA".equalsIgnoreCase(cuenta.getEstatus())) {
+            throw new ReglaNegocioException("La cuenta se encuentra inactiva o dada de baja");
+        }
+
+        Saldo saldo = saldoRepository.findByCuentaIdForUpdate(cuenta.getId())
+                .orElseThrow(() -> new RecursoNoEncontradoException("Saldo no encontrado para la cuenta: " + request.getNumeroCuenta()));
+
+        BigDecimal saldoAnterior = saldo.getSaldoDisponible();
+        BigDecimal saldoNuevo = saldoAnterior.add(request.getMonto());
+        saldo.setSaldoDisponible(saldoNuevo);
+        saldoRepository.save(saldo);
+
+        String prefijo = "SPEI".equals(metodoNorm) ? "SPEI-" : "REC-";
+        String folio = prefijo + (System.currentTimeMillis() % 90000000 + 10000000);
+        String referenciaFinal = (request.getReferencia() != null && !request.getReferencia().trim().isEmpty())
+                ? request.getReferencia().trim()
+                : folio;
+
+        log.info("Recarga exitosa folio {}. Saldo anterior: {}, Saldo nuevo: {}", folio, saldoAnterior, saldoNuevo);
+
+        return RecargaSaldoResponse.builder()
+                .folioOperacion(folio)
+                .numeroCuenta(cuenta.getNumeroCuenta())
+                .monto(request.getMonto())
+                .metodo(metodoNorm)
+                .referencia(referenciaFinal)
+                .saldoAnterior(saldoAnterior)
+                .saldoDisponibleActual(saldoNuevo)
+                .fechaOperacion(LocalDateTime.now())
+                .estatus("EXITOSA")
+                .mensaje("Saldo acreditado exitosamente en tu cuenta GestoPago")
                 .build();
     }
 
